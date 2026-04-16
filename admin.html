@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Админ Панель — NurStream</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Mulish:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+  <!-- ЗАЩИТА: проверяем токен и роль admin ДО загрузки страницы -->
+  <script>
+    (function() {
+      var token = localStorage.getItem('token');
+      if (!token) { window.location.replace('index.html'); throw new Error('no token'); }
+      try {
+        // Декодируем payload JWT без верификации (верификация на сервере)
+        var payload = JSON.parse(atob(token.split('.')[1]));
+        if (payload.role !== 'admin') { window.location.replace('index.html'); throw new Error('not admin'); }
+        // Проверяем expiry
+        if (payload.exp && Date.now() / 1000 > payload.exp) {
+          localStorage.removeItem('token');
+          window.location.replace('index.html');
+          throw new Error('token expired');
+        }
+      } catch(e) {
+        if (e.message !== 'no token' && e.message !== 'not admin' && e.message !== 'token expired') {
+          // Битый токен
+          localStorage.removeItem('token');
+          window.location.replace('index.html');
+        }
+        throw e;
+      }
+    })();
+  </script>
+</head>
+<body class="admin-body">
+
+<div class="admin-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar">
+    <a class="logo" href="index.html">BEGALI<span>STREAM</span></a>
+    <nav class="admin-nav">
+      <a class="admin-nav-item active" onclick="showAdminTab('dashboard')">📊 Дашборд</a>
+      <a class="admin-nav-item" onclick="showAdminTab('movies')">🎬 Фильмы</a>
+      <a class="admin-nav-item" onclick="showAdminTab('users')">👥 Пользователи</a>
+      <a class="admin-nav-item" onclick="showAdminTab('stats')">📈 Статистика</a>
+      <a class="admin-nav-item" onclick="showAdminTab('settings')">⚙️ Настройки</a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+      <a href="index.html" class="btn-login">← На сайт</a>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="admin-main">
+
+    <!-- DASHBOARD -->
+    <div class="admin-tab active" id="tab-dashboard">
+      <h1>Дашборд</h1>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-icon">🎬</span>
+          <div>
+            <strong id="totalMovies">—</strong>
+            <small>Фильмов в базе</small>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">👥</span>
+          <div>
+            <strong id="totalUsers">—</strong>
+            <small>Пользователей</small>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">⭐</span>
+          <div>
+            <strong id="totalPremium">—</strong>
+            <small>Premium подписок</small>
+          </div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-icon">👁️</span>
+          <div>
+            <strong id="totalViews">—</strong>
+            <small>Просмотров сегодня</small>
+          </div>
+        </div>
+      </div>
+
+      <h2>Последние добавленные фильмы</h2>
+      <div class="admin-movies-list" id="recentMovies"></div>
+    </div>
+
+    <!-- MOVIES TAB -->
+    <div class="admin-tab hidden" id="tab-movies">
+      <div class="admin-tab-header">
+        <h1>Управление фильмами</h1>
+        <button class="btn-watch" onclick="showAddMovie()">+ Добавить фильм</button>
+      </div>
+
+      <!-- Add Movie Form -->
+      <div class="add-movie-form hidden" id="addMovieForm">
+        <h3>Добавить / Редактировать фильм</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Название (RU)</label>
+            <input class="auth-input" type="text" id="movieTitle" placeholder="Название фильма"/>
+          </div>
+          <div class="form-group">
+            <label>Название (KG)</label>
+            <input class="auth-input" type="text" id="movieTitleKg" placeholder="Кинонун аталышы"/>
+          </div>
+          <div class="form-group">
+            <label>Год</label>
+            <input class="auth-input" type="number" id="movieYear" placeholder="2025"/>
+          </div>
+          <div class="form-group">
+            <label>Жанр</label>
+            <select class="auth-input" id="movieGenre">
+              <option value="28">Боевик</option>
+              <option value="35">Комедия</option>
+              <option value="18">Драма</option>
+              <option value="27">Ужасы</option>
+              <option value="878">Фантастика</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Рейтинг (1-10)</label>
+            <input class="auth-input" type="number" id="movieRating" min="1" max="10" step="0.1" placeholder="7.5"/>
+          </div>
+          <div class="form-group">
+            <label>URL постера</label>
+            <input class="auth-input" type="url" id="moviePoster" placeholder="https://..."/>
+          </div>
+          <div class="form-group full">
+            <label>Описание</label>
+            <textarea class="auth-input" id="movieDesc" rows="4" placeholder="Краткое описание фильма..."></textarea>
+          </div>
+          <div class="form-group full">
+            <label>URL видео</label>
+            <input class="auth-input" type="url" id="movieVideo" placeholder="https://..."/>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-watch" onclick="saveMovie()">💾 Сохранить</button>
+          <button class="btn-login" onclick="hideAddMovie()">Отмена</button>
+        </div>
+      </div>
+
+      <div class="admin-movies-table" id="moviesTable"></div>
+    </div>
+
+    <!-- USERS TAB -->
+    <div class="admin-tab hidden" id="tab-users">
+      <h1>Пользователи</h1>
+      <div class="users-table" id="usersTable"></div>
+    </div>
+
+    <!-- STATS TAB -->
+    <div class="admin-tab hidden" id="tab-stats">
+      <h1>Статистика</h1>
+      <div class="stats-charts">
+        <div class="chart-card">
+          <h3>Просмотры по жанрам</h3>
+          <div class="bar-chart" id="genreChart"></div>
+        </div>
+        <div class="chart-card">
+          <h3>Активность пользователей (7 дней)</h3>
+          <div class="line-chart" id="activityChart"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS TAB -->
+    <div class="admin-tab hidden" id="tab-settings">
+      <h1>Настройки сайта</h1>
+      <div class="settings-form">
+        <div class="form-group">
+          <label>Название сайта</label>
+          <input class="auth-input" type="text" value="NurStream" id="siteName"/>
+        </div>
+        <div class="form-group">
+          <label>Язык по умолчанию</label>
+          <select class="auth-input" id="defaultLang">
+            <option value="ru">Русский</option>
+            <option value="kg">Кыргызча</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Цена Premium (сом/мес)</label>
+          <input class="auth-input" type="number" value="199" id="premiumPrice"/>
+        </div>
+        <div class="form-group">
+          <label>TMDB API Ключ</label>
+          <input class="auth-input" type="text" id="apiKey" placeholder="Вставьте ваш API ключ"/>
+        </div>
+        <button class="btn-watch" onclick="saveSettings()">💾 Сохранить настройки</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

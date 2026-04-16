@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Бронирование мест — NurStream</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Mulish:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <a class="logo" href="index.html">NUR<span>STREAM</span></a>
+    <div class="nav-links">
+      <a href="index.html">Главная</a>
+      <a href="catalog.html">Каталог</a>
+      <a href="booking.html" class="active">Бронирование</a>
+    </div>
+    <div class="nav-search">
+      <input type="text" placeholder="Поиск фильмов..." id="searchInput" oninput="handleSearch(this.value)"/>
+      <span class="search-icon">&#128269;</span>
+    </div>
+    <div class="nav-actions">
+      <button class="lang-btn" onclick="toggleLang()">RU / KG</button>
+      <button class="btn-login" onclick="showModal('login')">Войти</button>
+      <button class="btn-signup" onclick="showModal('register')">Регистрация</button>
+      <div class="user-avatar hidden" id="userAvatar" onclick="toggleProfile()">
+        <img src="https://ui-avatars.com/api/?name=User&background=e63946&color=fff" alt="avatar"/>
+      </div>
+    </div>
+    <button class="burger" onclick="toggleMenu()">&#9776;</button>
+  </div>
+  <div class="mobile-menu hidden" id="mobileMenu">
+    <a href="index.html">Главная</a><a href="catalog.html">Каталог</a><a href="booking.html">Бронирование</a>
+  </div>
+</nav>
+
+<!-- STEP INDICATOR (shared) -->
+<div class="bk-steps-bar" id="stepsBar">
+  <div class="bk-step active" id="sb1"><span>1</span><label>Фильм</label></div>
+  <div class="bk-step-line" id="sl1"></div>
+  <div class="bk-step" id="sb2"><span>2</span><label>Сеанс</label></div>
+  <div class="bk-step-line" id="sl2"></div>
+  <div class="bk-step" id="sb3"><span>3</span><label>Места</label></div>
+  <div class="bk-step-line" id="sl3"></div>
+  <div class="bk-step" id="sb4"><span>4</span><label>Оплата</label></div>
+</div>
+
+<!-- STEP 1: MOVIE SELECTION -->
+<div class="booking-page" id="step1">
+  <div class="bk-page-header">
+    <h1>&#127916; Выберите фильм</h1>
+    <p class="bk-subtitle">Актуальная афиша кинотеатра NurStream</p>
+  </div>
+  <div class="bk-movies-loading" id="moviesLoading">
+    <div class="bk-spinner"></div>
+    <p>Загружаем афишу...</p>
+  </div>
+  <div class="bk-movies-grid" id="bkMoviesGrid"></div>
+</div>
+
+<!-- STEP 2: SESSION PICKER -->
+<div class="booking-page hidden" id="step2">
+  <div class="bk-page-header">
+    <button class="bk-back-btn" onclick="goStep(1)">&#8592; Назад</button>
+    <h1>&#128197; Выберите дату и сеанс</h1>
+  </div>
+  <div class="bk-selected-movie" id="selectedMovieCard"></div>
+  <div class="bk-section"><h3>Дата</h3><div class="bk-dates" id="dateList"></div></div>
+  <div class="bk-section"><h3>Время сеанса</h3><div class="bk-sessions" id="sessionList"></div></div>
+  <div class="bk-section"><h3>Тип зала</h3><div class="bk-halls" id="hallList"></div></div>
+  <div class="bk-section-action">
+    <button class="btn-watch" id="continueToSeats" onclick="goStep(3)" disabled style="padding:14px 48px;font-size:1rem;">Выбрать места &#8594;</button>
+  </div>
+</div>
+
+<!-- STEP 3: SEAT MAP -->
+<div class="booking-page hidden" id="step3">
+  <div class="bk-page-header compact">
+    <button class="bk-back-btn" onclick="goStep(2)">&#8592; Назад</button>
+  </div>
+  <div class="booking-content">
+    <div class="booking-hall">
+      <div class="hall-movie-bar" id="hallMovieBar"></div>
+      <div class="ticket-selector">
+        <label>Тип билета для следующего места:</label>
+        <div class="ticket-types">
+          <button class="ticket-btn active" data-type="standard" onclick="selectTicketType(this,'standard')">
+            <span class="ticket-icon">&#127915;</span>
+            <span class="ticket-info"><span class="ticket-name">Стандарт</span><span class="ticket-price" id="tpStandard">500 сом</span></span>
+          </button>
+          <button class="ticket-btn" data-type="vip" onclick="selectTicketType(this,'vip')">
+            <span class="ticket-icon">&#128081;</span>
+            <span class="ticket-info"><span class="ticket-name">VIP</span><span class="ticket-price" id="tpVip">1 000 сом</span></span>
+          </button>
+          <button class="ticket-btn" data-type="child" onclick="selectTicketType(this,'child')">
+            <span class="ticket-icon">&#129490;</span>
+            <span class="ticket-info"><span class="ticket-name">Детский</span><span class="ticket-price" id="tpChild">300 сом</span></span>
+          </button>
+        </div>
+      </div>
+      <div class="seat-legend">
+        <div class="legend-item"><div class="seat available seat-standard"></div><span>Стандарт (500)</span></div>
+        <div class="legend-item"><div class="seat available seat-vip"></div><span>VIP (1000)</span></div>
+        <div class="legend-item"><div class="seat available seat-child"></div><span>Детский (300)</span></div>
+        <div class="legend-item"><div class="seat selected"></div><span>Выбрано</span></div>
+        <div class="legend-item"><div class="seat sold"></div><span>Занято</span></div>
+      </div>
+      <div class="screen-wrap">
+        <div class="screen-glow"></div>
+        <div class="screen-label">&#127916; ЭКРАН</div>
+      </div>
+      <div class="seats-outer">
+        <div class="seats-grid" id="seatsGrid"></div>
+      </div>
+    </div>
+    <div class="booking-summary">
+      <div class="summary-box">
+        <h3>&#128203; Ваш заказ</h3>
+        <div class="summary-session-info" id="summarySessionInfo"></div>
+        <div class="summary-divider"></div>
+        <div class="selected-seats-list" id="selectedSeatsList">
+          <p class="empty-state">Выберите места на схеме</p>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="price-breakdown">
+          <div class="price-row"><span class="price-label">&#127915; Стандарт:</span><span class="price-value" id="priceStandard">0 × 500 сом</span></div>
+          <div class="price-row"><span class="price-label">&#128081; VIP:</span><span class="price-value" id="priceVip">0 × 1 000 сом</span></div>
+          <div class="price-row"><span class="price-label">&#129490; Детский:</span><span class="price-value" id="priceChild">0 × 300 сом</span></div>
+        </div>
+        <div class="summary-divider"></div>
+        <div class="total-price">
+          <span class="total-label">Итого:</span>
+          <span class="total-amount" id="totalAmount">0 сом</span>
+        </div>
+        <button class="btn-book" id="bookBtn" onclick="goStep(4)" disabled>Перейти к оплате &#8594;</button>
+        <button class="btn-secondary" onclick="resetBooking()">&#128465; Очистить</button>
+        <div class="booking-info">
+          <p><strong>&#8505;&#65039; Информация</strong></p>
+          <ul>
+            <li>Бронь действительна 15 минут</li>
+            <li>Оплата картой или наличными</li>
+            <li>Возврат до начала сеанса</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 4: PAYMENT -->
+<div class="booking-page hidden" id="step4">
+  <div class="bk-page-header">
+    <button class="bk-back-btn" onclick="goStep(3)">&#8592; Назад</button>
+    <h1>&#128179; Подтверждение и оплата</h1>
+  </div>
+  <div class="payment-layout">
+    <div class="payment-summary">
+      <div class="payment-movie-card" id="paymentMovieCard"></div>
+      <div class="payment-receipt" id="paymentReceipt"></div>
+    </div>
+    <div class="payment-form-box">
+      <h3>Способ оплаты</h3>
+      <div class="pay-methods">
+        <div class="pay-method active" onclick="selectPayMethod(this,'card')"><span>&#128179;</span> Банковская карта</div>
+        <div class="pay-method" onclick="selectPayMethod(this,'elsom')"><span>&#128241;</span> Элсом / Мбанк</div>
+        <div class="pay-method" onclick="selectPayMethod(this,'cash')"><span>&#128181;</span> Наличные в кассе</div>
+      </div>
+      <div id="cardForm">
+        <div class="card-preview">
+          <div class="card-chip">&#9646;&#9646;</div>
+          <div class="card-number" id="cvCardNumber">•••• •••• •••• ••••</div>
+          <div class="card-meta">
+            <span id="cvCardName">ИМЯ ВЛАДЕЛЬЦА</span>
+            <span id="cvCardExp">MM/YY</span>
+          </div>
+          <div class="card-logo">VISA</div>
+        </div>
+        <input class="auth-input" type="text" placeholder="Номер карты" maxlength="19" oninput="fmtCard(this)" id="cardNumber"/>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <input class="auth-input" type="text" placeholder="Срок (MM/YY)" maxlength="5" oninput="fmtExp(this)" id="cardExp"/>
+          <input class="auth-input" type="text" placeholder="CVV" maxlength="3" id="cardCvv"/>
+        </div>
+        <input class="auth-input" type="text" placeholder="Имя на карте" id="cardName"
+          oninput="document.getElementById('cvCardName').textContent=(this.value.toUpperCase()||'ИМЯ ВЛАДЕЛЬЦА')"/>
+      </div>
+      <div class="pay-total-row"><span>К оплате:</span><strong id="payTotal">0 сом</strong></div>
+      <button class="btn-watch w100" onclick="completeBooking()" style="margin-top:14px;font-size:1rem;padding:16px;">&#9989; Оплатить и забронировать</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS SCREEN -->
+<div class="booking-page hidden" id="stepSuccess">
+  <div class="success-screen">
+    <div class="success-anim"><div class="success-circle"><span class="success-check">&#10003;</span></div></div>
+    <h1>Места забронированы!</h1>
+    <p class="success-sub">Ваш билет оформлен. Покажите QR-код на входе.</p>
+    <div class="ticket-card" id="ticketCard"></div>
+    <div class="success-timer">&#9201; Оплата наличными в течение <strong id="timerDisplay">15:00</strong></div>
+    <div class="success-actions">
+      <button class="btn-watch" onclick="window.location.href='index.html'">На главную</button>
+      <button class="btn-trailer" onclick="bookAgain()">Забронировать ещё</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay hidden" id="authModal">
+  <div class="auth-modal">
+    <button class="modal-close" onclick="closeModal('authModal')">&#10005;</button>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Войти</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Регистрация</button>
+    </div>
+    <div id="loginForm">
+      <h2>Добро пожаловать!</h2>
+      <input class="auth-input" type="email" placeholder="Email" id="loginEmail"/>
+      <input class="auth-input" type="password" placeholder="Пароль" id="loginPassword"/>
+      <button class="btn-watch w100" onclick="doLogin()">Войти</button>
+      <p class="auth-note">Нет аккаунта? <a onclick="switchTab('register')">Зарегистрируйся</a></p>
+    </div>
+    <div id="registerForm" class="hidden">
+      <h2>Создать аккаунт</h2>
+      <input class="auth-input" type="text" placeholder="Имя" id="regName"/>
+      <input class="auth-input" type="email" placeholder="Email" id="regEmail"/>
+      <input class="auth-input" type="password" placeholder="Пароль" id="regPassword"/>
+      <div class="plan-select">
+        <div class="plan-card" onclick="selectPlan('free')" id="plan-free"><span>Бесплатно</span><small>SD качество</small></div>
+        <div class="plan-card active" onclick="selectPlan('premium')" id="plan-premium"><span>Premium</span><small>199 сом/мес</small></div>
+      </div>
+      <button class="btn-watch w100" onclick="doRegister()">Создать аккаунт</button>
+    </div>
+  </div>
+</div>
+
+<div class="profile-dropdown hidden" id="profileDropdown">
+  <div class="profile-header">
+    <img src="https://ui-avatars.com/api/?name=User&background=e63946&color=fff" alt="avatar"/>
+    <div><strong id="profileName">Пользователь</strong><span id="profilePlan">Premium</span></div>
+  </div>
+  <a onclick="toggleProfile()">Избранное</a>
+  <a onclick="toggleProfile()">История</a>
+  <a id="adminLink" class="hidden" href="admin.html">Админ панель</a>
+  <a onclick="doLogout()">Выйти</a>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<script src="app.js"></script>
+<script src="booking.js"></script>
+</body>
+</html>

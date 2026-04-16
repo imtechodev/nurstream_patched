@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NurStream — Смотри кино онлайн</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Mulish:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar" id="navbar">
+  <div class="nav-inner">
+    <a class="logo" href="index.html">NUR<span>STREAM</span></a>
+    <div class="nav-links">
+      <a href="index.html" class="active">Главная</a>
+      <a href="catalog.html">Каталог</a>
+      <a href="booking.html">Бронирование</a>
+      <a href="#" onclick="showSection('cartoons')">Мультфильмы</a>
+    </div>
+    <div class="nav-search">
+      <input type="text" id="searchInput" placeholder="Поиск фильмов..." oninput="handleSearch(this.value)"/>
+      <span class="search-icon">🔍</span>
+    </div>
+    <div class="nav-actions">
+      <button class="lang-btn" onclick="toggleLang()">RU / KG</button>
+      <button class="btn-login" onclick="showModal('login')">Войти</button>
+      <button class="btn-signup" onclick="showModal('register')">Регистрация</button>
+      <div class="user-avatar hidden" id="userAvatar" onclick="toggleProfile()">
+        <img src="https://ui-avatars.com/api/?name=User&background=e63946&color=fff" alt="avatar"/>
+      </div>
+    </div>
+    <button class="burger" onclick="toggleMenu()">☰</button>
+  </div>
+  <div class="mobile-menu hidden" id="mobileMenu">
+    <a href="index.html">Главная</a>
+    <a href="catalog.html">Каталог</a>
+    <a href="booking.html">Бронирование</a>
+    <a href="#">Мультфильмы</a>
+  </div>
+</nav>
+
+<!-- HERO SLIDER -->
+<section class="hero" id="heroSection">
+  <div class="hero-slides" id="heroSlides"></div>
+  <div class="hero-info" id="heroInfo">
+    <div class="hero-badge">🔥 Популярное</div>
+    <h1 id="heroTitle">Загрузка...</h1>
+    <p id="heroDesc"></p>
+    <div class="hero-meta" id="heroMeta"></div>
+    <div class="hero-btns">
+      <button class="btn-watch" id="heroWatchBtn" onclick="openPlayer()">▶ Смотреть</button>
+      <button class="btn-trailer" id="heroTrailerBtn">🎬 Трейлер</button>
+      <button class="btn-fav" onclick="addToFav(currentHeroMovie)">♡ В избранное</button>
+    </div>
+  </div>
+  <div class="hero-dots" id="heroDots"></div>
+  <div class="hero-arrows">
+    <button onclick="prevSlide()">‹</button>
+    <button onclick="nextSlide()">›</button>
+  </div>
+</section>
+
+<!-- SEARCH RESULTS -->
+<section class="section hidden" id="searchResults">
+  <div class="section-header">
+    <h2>Результаты поиска: <span id="searchQuery"></span></h2>
+  </div>
+  <div class="movies-grid" id="searchGrid"></div>
+</section>
+
+<!-- NEW RELEASES -->
+<section class="section" id="newSection">
+  <div class="section-header">
+    <h2>🆕 Новинки</h2>
+    <a href="catalog.html" class="see-all">Все фильмы →</a>
+  </div>
+  <div class="movies-grid" id="newGrid"></div>
+</section>
+
+<!-- POPULAR -->
+<section class="section" id="popularSection">
+  <div class="section-header">
+    <h2>🔥 Популярное</h2>
+    <a href="catalog.html" class="see-all">Все фильмы →</a>
+  </div>
+  <div class="movies-grid" id="popularGrid"></div>
+</section>
+
+<!-- TOP RATED -->
+<section class="section" id="topSection">
+  <div class="section-header">
+    <h2>⭐ Топ рейтинга</h2>
+    <a href="catalog.html" class="see-all">Все →</a>
+  </div>
+  <div class="movies-grid" id="topGrid"></div>
+</section>
+
+<!-- GENRES BANNER -->
+<section class="genres-banner">
+  <h2>Выбери жанр</h2>
+  <div class="genres-list">
+    <span onclick="filterGenre(28)">💥 Боевик</span>
+    <span onclick="filterGenre(35)">😂 Комедия</span>
+    <span onclick="filterGenre(18)">😢 Драма</span>
+    <span onclick="filterGenre(27)">👻 Ужасы</span>
+    <span onclick="filterGenre(878)">🚀 Фантастика</span>
+    <span onclick="filterGenre(10749)">💕 Мелодрама</span>
+    <span onclick="filterGenre(16)">🎨 Анимация</span>
+    <span onclick="filterGenre(53)">😱 Триллер</span>
+  </div>
+</section>
+
+<!-- MOVIE MODAL -->
+<div class="modal-overlay hidden" id="movieModal">
+  <div class="movie-modal">
+    <button class="modal-close" onclick="closeMovieModal()">✕</button>
+    <div class="movie-modal-inner" id="movieModalInner"></div>
+  </div>
+</div>
+
+<!-- VIDEO PLAYER MODAL -->
+<div class="modal-overlay hidden" id="playerModal">
+  <div class="player-container">
+    <button class="modal-close" onclick="closePlayer()">✕</button>
+    <div class="player-title" id="playerTitle">Загрузка...</div>
+    <div class="player-wrap">
+      <video id="mainPlayer" controls>
+        <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4"/>
+        Ваш браузер не поддерживает видео.
+      </video>
+      <div class="player-overlay-msg">
+        <p>🎬 Демонстрационный трейлер</p>
+        <small>Для полного доступа оформите подписку Premium</small>
+        <button class="btn-signup" onclick="showModal('register')">Подписаться</button>
+      </div>
+    </div>
+    <div class="player-quality">
+      <span>Качество:</span>
+      <button class="q-btn active">HD 720p</button>
+      <button class="q-btn">Full HD</button>
+      <button class="q-btn">4K</button>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay hidden" id="authModal">
+  <div class="auth-modal">
+    <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Войти</button>
+      <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Регистрация</button>
+    </div>
+    <!-- Login Form -->
+    <div id="loginForm">
+      <h2>Добро пожаловать!</h2>
+      <input class="auth-input" type="email" placeholder="Email" id="loginEmail"/>
+      <input class="auth-input" type="password" placeholder="Пароль" id="loginPassword"/>
+      <button class="btn-watch w100" onclick="doLogin()">Войти</button>
+      <p class="auth-note">Нет аккаунта? <a onclick="switchTab('register')">Зарегистрируйся</a></p>
+    </div>
+    <!-- Register Form -->
+    <div id="registerForm" class="hidden">
+      <h2>Создать аккаунт</h2>
+      <input class="auth-input" type="text" placeholder="Имя" id="regName"/>
+      <input class="auth-input" type="email" placeholder="Email" id="regEmail"/>
+      <input class="auth-input" type="password" placeholder="Пароль" id="regPassword"/>
+      <div class="plan-select">
+        <div class="plan-card" onclick="selectPlan('free')" id="plan-free">
+          <span>🆓 Бесплатно</span>
+          <small>Реклама, SD качество</small>
+        </div>
+        <div class="plan-card active" onclick="selectPlan('premium')" id="plan-premium">
+          <span>⭐ Premium</span>
+          <small>199 сом/месяц</small>
+        </div>
+      </div>
+      <button class="btn-watch w100" onclick="doRegister()">Создать аккаунт</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROFILE DROPDOWN -->
+<div class="profile-dropdown hidden" id="profileDropdown">
+  <div class="profile-header">
+    <img src="https://ui-avatars.com/api/?name=User&background=e63946&color=fff" alt="avatar" id="profileAvatar"/>
+    <div>
+      <strong id="profileName">Пользователь</strong>
+      <span id="profilePlan">Premium</span>
+    </div>
+  </div>
+  <a onclick="showFavorites()">❤️ Избранное</a>
+  <a onclick="showHistory()">🕐 История</a>
+  <a id="adminLink" class="hidden" href="admin.html">⚙️ Админ панель</a>
+  <a onclick="doLogout()">🚪 Выйти</a>
+</div>
+
+<!-- TOAST -->
+<div class="toast hidden" id="toast"></div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <a class="logo" href="index.html">NUR<span>STREAM</span></a>
+      <p>Лучшая платформа для просмотра кино на кыргызском и русском языках</p>
+    </div>
+    <div class="footer-links">
+      <h4>Навигация</h4>
+      <a href="index.html">Главная</a>
+      <a href="catalog.html">Каталог</a>
+      <a href="#">О нас</a>
+      <a href="#">Контакты</a>
+    </div>
+    <div class="footer-links">
+      <h4>Жанры</h4>
+      <a href="#">Боевики</a>
+      <a href="#">Комедии</a>
+      <a href="#">Драмы</a>
+      <a href="#">Анимация</a>
+    </div>
+    <div class="footer-links">
+      <h4>Подписка</h4>
+      <a href="#">Тарифы</a>
+      <a href="#">Оплата</a>
+      <a href="#">FAQ</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 NurStream. Все права защищены.</p>
+    <p>Бишкек, Кыргызстан 🇰🇬</p>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
